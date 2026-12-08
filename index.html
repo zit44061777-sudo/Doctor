@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Каталог залишків з фото — PDF та Друк</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    input[type="text"], input[type="number"], input[type="file"], textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    textarea { min-height: 110px; font-family: monospace; }
+
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; padding: 6px 10px; font-size: 0.8rem; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { background: #f1f5f9; font-size: 0.85rem; color: var(--muted); }
+
+    .thumb {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+    }
+
+    /* Сітка для PDF / Друку */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .catalog-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .catalog-item img {
+      width: 100%;
+      height: 160px;
+      object-fit: contain;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+    .catalog-sku { font-size: 0.8rem; color: var(--muted); font-family: monospace; }
+    .catalog-title { font-weight: 700; font-size: 1rem; margin: 4px 0 8px; }
+    .catalog-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      font-size: 0.9rem;
+    }
+    .badge-stock {
+      background: #dcfce7;
+      color: #166534;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .hidden { display: none; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+
+    /* Стилі для друку та PDF */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .no-print { display: none !important; }
+      .card { border: none; box-shadow: none; padding: 0; }
+      .catalog-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .catalog-item { border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="no-print">
+      <h1>📦 Каталог товарів та залишків (PDF / Друк)</h1>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="exportDB()">⬇️ Бекап бази (JSON)</button>
+        <label class="btn btn-outline" style="margin:0; cursor:pointer;">
+          ⬆️ Завантажити базу
+          <input type="file" accept=".json" onchange="importDB(event)" style="display:none;">
+        </label>
+      </div>
+    </header>
+
+    <div class="tabs no-print">
+      <button class="tab-btn active" id="tab-db-btn" onclick="switchTab('db')">1. База позицій та фото (<span id="count-db">0</span>)</button>
+      <button class="tab-btn" id="tab-stock-btn" onclick="switchTab('stock')">2. Залишки та формування PDF</button>
+    </div>
+
+    <!-- ВКЛАДКА 1: БАЗА ПОЗИЦІЙ -->
+    <div id="view-db" class="no-print">
+      <div class="card">
+        <h3 style="margin-top:0;">Додати або оновити позицію</h3>
+        <form id="product-form" class="form-grid" onsubmit="saveProduct(event)">
+          <div>
+            <label>Артикул / Код *</label>
+            <input type="text" id="p-sku" placeholder="Напр. 1045 або A-12" required />
+          </div>
+          <div>
+            <label>Назва товару *</label>
+            <input type="text" id="p-name" placeholder="Напр. Кабель ВВГнг 3х2.5" required />
+          </div>
+          <div>
+            <label>Ціна (необов'язково)</label>
+            <input type="text" id="p-price" placeholder="Напр. 45 грн" />
+          </div>
+          <div>
+            <label>Фото товару</label>
+            <input type="file" id="p-photo" accept="image/*" />
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">💾 Зберегти позицію</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <h3 style="margin:0;">Збережені позиції</h3>
+          <input type="text" id="search-db" placeholder="Пошук за артикулом або назвою..." oninput="renderDB()" style="max-width:280px;" />
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Фото</th>
+                <th>Артикул</th>
+                <th>Назва</th>
+                <th>Ціна</th>
+                <th>Дії</th>
+              </tr>
+            </thead>
+            <tbody id="db-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ЗАЛИШКИ ТА PDF -->
+    <div id="view-stock" class="hidden">
+      <div class="card no-print">
+        <h3 style="margin-top:0;">Завантажити актуальні залишки</h3>
+        <p style="color:var(--muted); font-size:0.9rem; margin-top:0;">
+          Вставте дані з Excel або завантажте CSV/TXT файл у форматі: <b>Артикул ; Кількість</b> (або через табуляцію / кому).
+        </p>
+        <div style="margin-bottom:12px;">
+          <input type="file" accept=".csv,.txt" onchange="loadStockFile(event)" style="max-width:350px;" />
+        </div>
+        <textarea id="stock-input" placeholder="Приклад:&#10;1045; 15&#10;A-12; 4&#10;778; 0"></textarea>
+        <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button class="btn btn-primary" onclick="processStock()">🔄 Сформувати каталог за залишками</button>
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:var(--text);">
+            <input type="checkbox" id="only-in-stock" checked onchange="processStock()" />
+            Показувати тільки де залишок &gt; 0
+          </label>
+        </div>
+      </div>
+
+      <div class="card" id="print-area">
+        <div class="toolbar no-print" style="margin-bottom:16px;">
+          <div>
+            <h3 style="margin:0;">Готовий каталог (<span id="count-result">0</span> поз.)</h3>
+            <span id="missing-info" style="font-size:0.85rem; color:var(--danger);"></span>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <input type="text" id="doc-title" value="Актуальна наявність" placeholder="Заголовок документа" style="max-width:220px;" oninput="updatePrintHeader()" />
+            <button class="btn btn-success" onclick="window.print()">🖨️ Друк / Зберегти PDF</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f172a; padding-bottom:8px; margin-bottom:14px;">
+          <h2 id="print-header-text" style="margin:0;">Актуальна наявність</h2>
+          <span id="print-date" style="color:var(--muted); font-size:0.9rem;"></span>
+        </div>
+
+        <div id="catalog-output" class="catalog-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_KEY = 'stock_photo_catalog_v1';
+    let products = JSON.parse(localStorage.getItem(DB_KEY) || '{}');
+    const placeholderImg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="%23f1f5f9"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%2394a3b8" font-family="sans-serif" font-size="16">Без фото</text></svg>';
+
+    function switchTab(tab) {
+      document.getElementById('view-db').classList.toggle('hidden', tab !== 'db');
+      document.getElementById('view-stock').classList.toggle('hidden', tab !== 'stock');
+      document.getElementById('tab-db-btn').classList.toggle('active', tab === 'db');
+      document.getElementById('tab-stock-btn').classList.toggle('active', tab === 'stock');
+      if (tab === 'stock') updatePrintHeader();
+    }
+
+    // Стиснення фото для економії місця в localStorage
+    function compressImage(file, maxSize = 450) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width, h = img.height;
+            if (w > h && w > maxSize) { h *= maxSize / w; w = maxSize; }
+            else if (h > maxSize) { w *= maxSize / h; h = maxSize; }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function saveProduct(e) {
+      e.preventDefault();
+      const sku = document.getElementById('p-sku').value.trim();
+      const name = document.getElementById('p-name').value.trim();
+      const price = document.getElementById('p-price').value.trim();
+      const fileInput = document.getElementById('p-photo');
+
+      let photo = products[sku]?.photo || '';
+      if (fileInput.files && fileInput.files[0]) {
+        photo = await compressImage(fileInput.files[0]);
+      }
+
+      products[sku] = { sku, name, price, photo };
+      persistDB();
+      document.getElementById('product-form').reset();
+      renderDB();
+    }
+
+    function editProduct(sku) {
+      const p = products[sku];
+      if (!p) return;
+      document.getElementById('p-sku').value = p.sku;
+      document.getElementById('p-name').value = p.name;
+      document.getElementById('p-price').value = p.price || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteProduct(sku) {
+      if (!confirm(`Видалити позицію "${sku}"?`)) return;
+      delete products[sku];
+      persistDB();
+      renderDB();
+    }
+
+    function persistDB() {
+      try {
+        localStorage.setItem(DB_KEY, JSON.stringify(products));
+      } catch (err) {
+        alert('Пам\'ять браузера заповнена! Зробіть бекап бази (JSON) та видаліть старі позиції.');
+      }
+    }
+
+    function renderDB() {
+      const tbody = document.getElementById('db-tbody');
+      const query = document.getElementById('search-db').value.toLowerCase().trim();
+      const list = Object.values(products);
+      document.getElementById('count-db').textContent = list.length;
+
+      const filtered = list.filter(p =>
+        p.sku.toLowerCase().includes(query) || p.name.toLowerCase().includes(query)
+      );
+
+      tbody.innerHTML = filtered.map(p => `
+        <tr>
+          <td><img src="${p.photo || placeholderImg}" class="thumb" alt=""></td>
+          <td><b>${escapeHtml(p.sku)}</b></td>
+          <td>${escapeHtml(p.name)}</td>
+          <td>${escapeHtml(p.price || '—')}</td>
+          <td>
+            <button class="btn btn-outline" style="padding:5px 9px; font-size:0.8rem;" onclick="editProduct('${escapeAttr(p.sku)}')">✏️</button>
+            <button class="btn btn-danger" onclick="deleteProduct('${escapeAttr(p.sku)}')">🗑️</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function loadStockFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('stock-input').value = ev.target.result;
+        processStock();
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function processStock() {
+      const raw = document.getElementById('stock-input').value.trim();
+      const onlyInStock = document.getElementById('only-in-stock').checked;
+      const output = document.getElementById('catalog-output');
+      const missingInfo = document.getElementById('missing-info');
+
+      if (!raw) {
+        output.innerHTML = '';
+        document.getElementById('count-result').textContent = '0';
+        missingInfo.textContent = '';
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/);
+      const items = [];
+      let notFoundCount = 0;
+
+      lines.forEach(line => {
+        const clean = line.trim();
+        if (!clean) return;
+        // Розділювач: ; або табуляція або кома
+        const parts = clean.split(/[;\t,]+/);
+        if (parts.length < 2) return;
+
+        const sku = parts[0].trim();
+        const qty = parseFloat(parts[1].replace(',', '.').trim());
+        if (isNaN(qty)) return;
+        if (onlyInStock && qty <= 0) return;
+
+        const prod = products[sku];
+        if (!prod) {
+          notFoundCount++;
+          return;
+        }
+        items.push({ ...prod, qty });
+      });
+
+      document.getElementById('count-result').textContent = items.length;
+      missingInfo.textContent = notFoundCount > 0
+        ? `⚠️ Не знайдено в базі артикулів: ${notFoundCount} (додайте їх на 1-й вкладці)`
+        : '';
+
+      output.innerHTML = items.map(item => `
+        <div class="catalog-item">
+          <div>
+            <img src="${item.photo || placeholderImg}" alt="">
+            <div class="catalog-sku">Арт: ${escapeHtml(item.sku)}</div>
+            <div class="catalog-title">${escapeHtml(item.name)}</div>
+          </div>
+          <div class="catalog-meta">
+            <span class="badge-stock">В наявності: ${item.qty} шт.</span>
+            <b>${escapeHtml(item.price || '')}</b>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updatePrintHeader() {
+      document.getElementById('print-header-text').textContent =
+        document.getElementById('doc-title').value || 'Актуальна наявність';
+      document.getElementById('print-date').textContent =
+        'Дата: ' + new Date().toLocaleDateString('uk-UA');
+    }
+
+    function exportDB() {
+      const blob = new Blob([JSON.stringify(products)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `catalog-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importDB(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          products = { ...products, ...imported };
+          persistDB();
+          renderDB();
+          alert('Базу успішно завантажено!');
+        } catch {
+          alert('Помилка читання файлу бази.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[m]));
+    }
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, "\\'");
+    }
+
+    renderDB();
+    updatePrintHeader();
+  </script>
+</body>
+</html>
